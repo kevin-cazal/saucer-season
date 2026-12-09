@@ -1,0 +1,64 @@
+# Builds the game on every push and publishes the web version to GitHub Pages.
+name: Build and deploy
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: Native build and style
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcsfml-dev libssl-dev clang-format cppcheck
+      - name: Build game and score server (warnings are errors)
+        run: make && make server
+      - name: Check style
+        run: make check
+      - name: Static analysis
+        run: >
+          cppcheck --enable=warning,performance,portability --std=c11
+          --suppress=missingIncludeSystem --error-exitcode=1 -q src server
+
+  web:
+    name: Web build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Emscripten
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y emscripten
+      - name: Build
+        run: make web
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref_name == github.event.repository.default_branch
+    needs: [native, web]
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
