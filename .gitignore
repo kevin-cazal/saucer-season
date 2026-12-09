@@ -1,0 +1,9 @@
+build/
+saucer-season
+saucer-season-debug
+saucer_season.sav
+screenshot.png
+saucer-scores
+saucer-scores-debug
+scores.txt
+*.d

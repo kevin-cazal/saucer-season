@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saucer Season</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; outline: none; }
+  #status { position: fixed; left: 0; right: 0; top: 45%; color: #ffd25a;
+            font: 20px monospace; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="status">Loading Saucer Season...</div>
+<script>
+  // Page options become command-line options of the game:
+  //   index.html?join=192.168.1.20&port=53000&scores=example.org
+  var NAMES = ['join', 'port', 'scores', 'scores-port', 'autoplay'];
+  var query = new URLSearchParams(window.location.search);
+  var words = [];
+  NAMES.forEach(function (name) {
+    if (query.has(name)) {
+      words.push('--' + name, query.get(name));
+    }
+  });
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    gameOptions: words.join(' '),
+    saveReady: false,
+    preRun: [function () {
+      // Records and settings live in the browser's IndexedDB.
+      FS.mkdir('/save');
+      FS.mount(IDBFS, {}, '/save');
+      addRunDependency('save');
+      FS.syncfs(true, function () {
+        FS.chdir('/save');
+        Module.saveReady = true;
+        removeRunDependency('save');
+      });
+    }],
+    onRuntimeInitialized: function () {
+      document.getElementById('status').remove();
+    },
+    printErr: function (text) { console.warn(text); }
+  };
+</script>
+<script async src="saucer-season.js"></script>
+</body>
+</html>
